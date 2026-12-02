@@ -1,0 +1,43 @@
+name: Publish SmartTube 32.87 fork test APKs
+on:
+  push:
+    branches:
+      - publish-cachev2-32.87
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download verified build artifacts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: "46788630424"
+        run: |
+          set -euo pipefail
+          result="$(gh run view "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --json conclusion --jq .conclusion)"
+          test "$result" = success
+          gh run download "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --dir artifacts
+          mkdir -p dist
+          universal="$(find artifacts -type f -name '*_universal.apk' -print -quit)"
+          arm64="$(find artifacts -type f -name '*_arm64-v8a.apk' -print -quit)"
+          test -n "$universal" && test -f "$universal"
+          test -n "$arm64" && test -f "$arm64"
+          cp "$universal" dist/SmartTube_32.87_cachev2_universal.apk
+          cp "$arm64" dist/SmartTube_32.87_cachev2_arm64.apk
+          (cd dist && sha256sum *.apk > SmartTube_32.87_checksums.sha256)
+      - name: Publish public no-login downloads
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "cachev2-32.87-test-20261201" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "bec0bef8a14cd95774a2a7b55a24609ff3ec3a9c" \
+            --title "SmartTube fork 32.87 — cache-v2 test build" \
+            --notes "Unofficial fork test build of SmartTube 32.87 with local subscription caching, diagnostics, throttling and Shorts modifications. CI passed cache unit tests and APK compilation. DEBUG SIGNED (no stable test signing secrets were configured). The signing key DIFFERS from the previous 32.70 cache-v2 build. Back up settings and uninstall the previous test build before installing. Universal and ARM64 versions included."
