@@ -1,7 +1,6 @@
 package com.liskovsoft.youtubeapi.service;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import com.liskovsoft.mediaserviceinterfaces.ChannelGroupService;
 import com.liskovsoft.mediaserviceinterfaces.CommentsService;
@@ -22,7 +21,6 @@ import com.liskovsoft.youtubeapi.rss.RssDiagnostics;
 import com.liskovsoft.youtubeapi.rss.RssService;
 import com.liskovsoft.youtubeapi.service.internal.FormatInfoWrapper;
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
-import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService;
 
 import io.reactivex.disposables.Disposable;
 
@@ -122,8 +120,18 @@ public class YouTubeServiceManager implements ServiceManager {
     }
 
     @Override
-    public void refreshCacheIfNeeded() {
-        refreshCacheIfNeededInt();
+    public void invalidateFormatCache() {
+        FormatInfoWrapper.invalidateCache();
+    }
+
+    @Override
+    public void warmUpCacheIfNeeded() {
+        if (RxHelper.isAnyActionRunning(mRefreshCoreDataAction)) {
+            return;
+        }
+
+        mRefreshCoreDataAction =
+                RxHelper.execute(RxHelper.fromRunnable(() -> getAppService().warmUpCacheIfNeeded(FormatInfoWrapper.getActualClient())));
     }
 
     @Override
@@ -141,7 +149,7 @@ public class YouTubeServiceManager implements ServiceManager {
     @Override
     public void switchNextSubsFormat() {
         FormatInfoWrapper.invalidateCache();
-        getVideoInfoService().switchNextSubtitle();
+        FormatInfoWrapper.switchNextSubtitle();
     }
 
     /**
@@ -154,13 +162,9 @@ public class YouTubeServiceManager implements ServiceManager {
         ReloadPlaybackGate.setToken(videoId, reloadPlaybackToken);
     }
 
-    private void refreshCacheIfNeededInt() {
-        if (RxHelper.isAnyActionRunning(mRefreshCoreDataAction)) {
-            return;
-        }
-
-        mRefreshCoreDataAction =
-                RxHelper.execute(RxHelper.fromRunnable(() -> getAppService().refreshCacheIfNeeded(getVideoInfoService().getClient())));
+    @Override
+    public void allowRestrictedVideos(boolean allow) {
+        FormatInfoWrapper.allowRestrictedVideos(allow);
     }
 
     @NonNull
@@ -194,11 +198,6 @@ public class YouTubeServiceManager implements ServiceManager {
     }
 
     @NonNull
-    private static VideoInfoService getVideoInfoService() {
-        return VideoInfoService.instance();
-    }
-
-    @NonNull
     private static AppService getAppService() {
         return AppService.instance();
     }
@@ -213,7 +212,7 @@ public class YouTubeServiceManager implements ServiceManager {
         return ChannelGroupServiceImpl.INSTANCE;
     }
 
-    @Nullable
+    @NonNull
     private static MediaServiceData getMediaServiceData() {
         return MediaServiceData.instance();
     }

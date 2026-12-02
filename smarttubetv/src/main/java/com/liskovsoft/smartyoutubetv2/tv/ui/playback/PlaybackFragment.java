@@ -1155,6 +1155,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         setGravity(gravity);
     }
 
+    @Override
+    public Throwable getUnthrownError() {
+        return mExoPlayerController.getUnthrownError();
+    }
+
     // End Engine Events
 
     @Override
@@ -1602,6 +1607,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     @Override
     public boolean isEmbed() {
+        return false;
+    }
+
+    @Override
+    public boolean isEmbedMuted() {
         return false;
     }
 

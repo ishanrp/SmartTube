@@ -1,8 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.app.presenters.settings;
 
 import android.annotation.SuppressLint;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
@@ -33,14 +31,16 @@ import com.liskovsoft.smartyoutubetv2.common.proxy.ProxyManager;
 import com.liskovsoft.smartyoutubetv2.common.proxy.WebProxyDialog;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.common.utils.SimpleEditDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import com.liskovsoft.youtubeapi.rss.RssDiagnostics;
+import java.util.Locale;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -328,6 +328,13 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
 
     private void appendKeyRemappingCategory(AppDialogPresenter settingsPresenter) {
         List<OptionItem> options = new ArrayList<>();
+
+        options.add(UiOptionItem.from(getContext().getString(R.string.player_quick_skip_chapters),
+                option -> {
+                    mPlayerTweaksData.setQuickSkipChaptersEnabled(option.isSelected());
+                    mGeneralData.setDpadUpDownAction(GeneralData.ACTION_UNDEFINED);
+                },
+                mPlayerTweaksData.isQuickSkipChaptersEnabled()));
 
         options.add(UiOptionItem.from("OK -> " + getContext().getString(R.string.player_toggle_speed),
                 option -> mPlayerData.setOKButtonBehavior(option.isSelected() ? PlayerData.OK_TOGGLE_SPEED : PlayerData.OK_ONLY_UI),
@@ -652,6 +659,8 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
             appendRssParallelRequests(settingsPresenter);
             appendNetworkDiagnostics(settingsPresenter);
 
+            appendNetworkEngineCategory(settingsPresenter);
+
             settingsPresenter.showDialog(title);
         }));
     }
@@ -936,6 +945,11 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
                 mPlayerTweaksData.getPreferredDnsType() == PlayerTweaksData.DNS_TYPE_GOOGLE));
 
         settingsPresenter.appendRadioCategory(getContext().getString(R.string.preferred_dns), options);
+    }
+
+    private void appendNetworkEngineCategory(AppDialogPresenter settingsPresenter) {
+        OptionCategory category = AppDialogUtil.createNetworkEngineCategory(getContext());
+        settingsPresenter.appendCategory(category);
     }
 
     private void enableChildMode(boolean enable) {
